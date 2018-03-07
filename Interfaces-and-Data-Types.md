@@ -13,7 +13,7 @@ struct Relay {
 }
 ```
 
-**Epoch**: An epoch is a timeframe within the network where multiple `mapping (address => Relay[]) relays;` happened. Each epoch has a given `uint index;` which indicates the order in which it happened. Each **Epoch** is delimited by it's `uint blockStart;` and `uint blockEnd;` which are the block numbers at which it started and ended.
+**Epoch**: This is a timeframe within the network where multiple `mapping (address => Relay[]) relays;` happened. Each epoch has a given `uint index;` which indicates the order in which it happened. Each **Epoch** is delimited by it's `uint blockStart;` and `uint blockEnd;` which are the block numbers at which it started and ended.
 
 ```
 struct Epoch {
@@ -21,6 +21,16 @@ struct Epoch {
     uint blockStart;
     uint blockEnd;
     mapping (address => Relay[]) relays;
+}
+```
+
+**Node**: Entity which performs every Relay operation, either creation of verification of, and expects a monetary reward from the aforementioned work in POKT. Each **Node** has a `address owner;`, a list of `bytes8[] networks;`, and the `bytes32 endpoint;` information encoded using the [Multiaddr Format](https://multiformats.io/multiaddr/).
+
+```
+struct Node {
+    address owner;
+    bytes8[] networks;
+    bytes32 endpoint;
 }
 ```
 
