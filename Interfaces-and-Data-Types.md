@@ -13,6 +13,17 @@ struct Relay {
 }
 ```
 
+**Epoch**: An epoch is a timeframe within the network where multiple `mapping (address => Relay[]) relays;` happened. Each epoch has a given `uint index;` which indicates the order in which it happened. Each **Epoch** is delimited by it's `uint blockStart;` and `uint blockEnd;` which are the block numbers at which it started and ended.
+
+```
+struct Epoch {
+    uint index;
+    uint blockStart;
+    uint blockEnd;
+    mapping (address => Relay[]) relays;
+}
+```
+
 
 
 
