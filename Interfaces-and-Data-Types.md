@@ -6,12 +6,12 @@ Here we will define the base interfaces and data types used in the Pocket Networ
 
 ```
 struct Relay {
-    bytes txHash;
+    bytes32 txHash;
     address sender;
-    bytes senderSignature;
+    bytes32 senderSignature;
     address relayer;
-    bytes relayerSignature;
-    mapping (address => bytes) verifications;
+    address relayerSignature;
+    mapping (address => bytes32) verifications;
 }
 ```
 
@@ -26,10 +26,11 @@ struct Epoch {
 }
 ```
 
-**Node**: Entity which performs every Relay operation, either creation of verification of, and expects a monetary reward from the aforementioned work in POKT. Each **Node** has a `address owner;`, a list of `bytes8[] networks;`, and the `bytes32 endpoint;` information encoded using the [Multiaddr Format](https://multiformats.io/multiaddr/).
+**Node**: Entity which performs every Relay operation, either creation of verification of, and expects a monetary reward from the aforementioned work in POKT. Each **Node** has a `address owner;`, a list of `bytes8[] networks;`, and the `bytes32 endpoint;` information encoded using the [Multiaddr Format](https://multiformats.io/multiaddr/). Every node is identified by a unique `bytes32 nonce;` which is a hash of the owner, networks and endpoint values.
 
 ```
 struct Node {
+    bytes32 nonce;
     address owner;
     bytes8[] networks;
     bytes32 endpoint;
@@ -38,5 +39,17 @@ struct Node {
 
 # Interfaces
 
+**NodeRegistry**: Records the unique list of `Nodes` in the network.
+
+```
+contract NodeRegistry {
+    mapping (bytes32 => Node) public nodes;
+    bytes32[] public nodesIndex;
+}
+```
+
+**EpochRegistry**: Records the list of `Epochs` recorded in the network, each `Epoch` can contain 0-N `Relays`.
+
+**Pocket**: POKT Token interface, with native Staking and Minting mechanisms.
 
 
