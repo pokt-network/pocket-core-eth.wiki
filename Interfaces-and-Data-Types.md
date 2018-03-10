@@ -22,6 +22,7 @@ struct Relay {
 struct Epoch {
     uint256 blockStart;
     uint256 blockEnd;
+    uint256 relayReward;
     mapping (uint256 => Relay[]) relays;
     uint256[] relaysIndex;
     mapping (address => uint256[]) relaysPerNode;
