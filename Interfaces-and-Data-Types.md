@@ -41,7 +41,7 @@ struct Node {
 }
 ```
 
-**Stake**: Every account in the network is going to be able to keep a single Stake, which indicates `uint256 epochIndex;` and the staked `uint256 amount;`.
+**Stake**: Every account in the network is going to be able to keep a single Stake, which indicates `uint256 epochIndex;` and the staked `uint256 amount;`. Also the `Stake` keeps track of the `uint256 relayCount;` which gets reset to 0 every time the account stakes POKT into the system.
 
 ```
 struct Stake {
