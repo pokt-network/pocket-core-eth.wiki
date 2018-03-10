@@ -46,7 +46,7 @@ struct Node {
 ```
 struct Stake {
     uint256 epochIndex;
-    uint256 relaysPerEpoch;
+    uint256 relayCount;
     uint256 amount;
 }
 ```
