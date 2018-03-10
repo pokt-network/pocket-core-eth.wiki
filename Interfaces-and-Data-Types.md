@@ -80,7 +80,7 @@ contract EpochRegistry {
     function EpochRegistry() {}
     function registerEpoch(uint256 _blockStart, uint256 _blockEnd) private returns(bool) {}
     function addRelayToCurrentEpoch(bytes32 _txHash, address _sender, bytes32 _senderSignature, address _relayer, bytes32 _relayerSignature, bytes32 _nodeNonce) public returns(bool) {}
-    function relaysPerEpoch(address _sender) public returns(uint256) {}
+    function permittedRelaysInCurrentEpoch(address _sender) public returns(uint256) {}
 }
 ```
 
