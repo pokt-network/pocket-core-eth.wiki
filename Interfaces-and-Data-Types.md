@@ -2,59 +2,51 @@ Here we will define the base interfaces and data types used in the Pocket Networ
 
 # Data Types
 
-**Relay**: It contains all information regarding each transaction relayed by `address sender;` and submitted by `address relayer;`. Both the sender and relayer sign the relay in the `bytes32 senderSignature;` and `bytes32 relayerSignature;`. `bytes32 txHash;` Is a hashed representation of the transaction relayed (the transaction format is to be determined, but it should include the token id as part of the header of the transaction). All verifications in the `mapping (address => bytes) verifications;` are signed by every one of the verifiers, hence the key `address`.
+## Node
+
+It contains all information regarding each transaction relayed by `bytes32 nodeNonce;`. `bytes32 txHash;` Is a hashed representation of the transaction relayed (the transaction format is to be determined, but it should include the token id as part of the header of the transaction), and also serves as a unique nonce for the **Relay**. All verifications in the `mapping (bytes32 => bool) verifications;` are signed by every one of the verifiers **Nodes**, hence the key `bytes32`.
 
 ```
 struct Relay {
     bytes32 txHash;
     address sender;
-    bytes32 senderSignature;
-    address relayer;
-    bytes32 relayerSignature;
     bytes32 nodeNonce;
-    mapping (address => bytes32) verifications;
+    mapping (bytes32 => bool) verifications;
 }
 ```
 
-**Epoch**: This is a timeframe within the network where multiple `mapping (uint256 => Relay[]) relays;` executed by a `Node` happened, accompanied by a `uint256[] relaysIndex;` which allows traversal over the `mapping (uint256 => Relay[]) relays;` easily. Each **Epoch** is delimited by it's `uint blockStart;` and `uint blockEnd;` which are the block numbers at which it started and ended. In addition we have the `mapping (address => uint256[]) relaysPerNode;` and `mapping (address => uint256[]) relaysPerSender;` which are used for reward calculation at the end of each `Epoch` and can be traversed using the `address[] relaysPerNodeIndex;` and `address[] relaysPerSenderIndex;`.
+##Epoch 
+
+This is a timeframe within the network where multiple `mapping (address => Relay[]) relays;` executed by a `Node` happened, accompanied by a `address[] relaysIndex;` which allows traversal over the `mapping (uint256 => Relay[]) relays;` easily. Each **Epoch** is delimited by it's `uint blockStart;` and `uint blockEnd;` which are the block numbers at which it started and ended.
 
 ```
 struct Epoch {
+    uint256 nonce;
     uint256 blockStart;
     uint256 blockEnd;
-    uint256 relayReward;
-    mapping (uint256 => Relay[]) relays;
-    uint256[] relaysIndex;
-    mapping (address => uint256[]) relaysPerNode;
-    address[] relaysPerNodeIndex;
-    mapping (address => uint256[]) relaysPerSender;
-    address[] relaysPerSenderIndex;
+    mapping (bytes32 => mapping(bytes32 => Relay)) relays;
+    bytes32[] relaysIndex;
 }
 ```
 
-**Node**: Entity which performs or verifies every `Relay` operation, and expects a monetary reward from the aforementioned work in POKT. Each **Node** has a `address owner;`, a list of `bytes8[] networks;`, and the `bytes32 endpoint;` information encoded using the [Multiaddr Format](https://multiformats.io/multiaddr/).
+##Node 
+
+Entity which performs or verifies every `Relay` operation, and expects a monetary reward from the aforementioned work in POKT. Each **Node** has a `address owner;`, a list of `bytes8[] networks;`, and the `bytes32 endpoint;` information encoded using the [Multiaddr Format](https://multiformats.io/multiaddr/).
 
 ```
 struct Node {
+    bytes32 nonce;
     address owner;
     bytes8[] networks;
     bytes32 endpoint;
 }
 ```
 
-**Stake**: Every account in the network is going to be able to keep a single Stake, which indicates `uint256 epochIndex;` and the staked `uint256 amount;`. Also the `Stake` keeps track of the `uint256 relayCount;` which gets reset to 0 every time the account stakes POKT into the system.
-
-```
-struct Stake {
-    uint256 epochIndex;
-    uint256 relayCount;
-    uint256 amount;
-}
-```
-
 # Interfaces
 
-**NodeRegistry**: Records the unique list of `Nodes` in the network. The `NodeRegistry` keeps a public mapping of `mapping (bytes32 => Node) public nodes;` where the key is a unique `bytes32 nonce;` which is a hash of the owner, networks and endpoint values. Also the `NodeRegistry` exposes a `bytes32[] public nodesIndex;` which helps find the `Node` in the mapping easily. In regard to functions, we have the `function registerNode(bytes8[] _networks, bytes32 _endpoint) public returns(bool) {}` which allows to register a new Node, if it doesn't exist already, returning a `bool` value indicating whether or not the registration was successful.
+##NodeRegistry 
+
+Records the unique list of `Nodes` in the network. The `NodeRegistry` keeps a public mapping of `mapping (bytes32 => Node) public nodes;` where the key is a unique `bytes32 nonce;` which is a hash of the owner, networks and endpoint values. Also the `NodeRegistry` exposes a `bytes32[] public nodesIndex;` which helps find the `Node` in the mapping easily. In regard to functions, we have the `function registerNode(bytes8[] _networks, bytes32 _endpoint) public returns(bool) {}` which allows to register a new Node, returning a `bytes32` nonce for the **Node**, if it doesn't exist already, in which case it will error out. We can also verify ownership of each node by calling into the `function isOwner(address _possibleOwner, bytes32 _nodeNonce) public returns(bool) {}` which returns a `bool` indicating wheter or not the `address _possibleOwner` is the owner of the `bytes32 _nodeNonce` **Node**.
 
 ```
 contract NodeRegistry {
@@ -63,11 +55,18 @@ contract NodeRegistry {
     bytes32[] public nodesIndex;
     
     // Functions
-    function registerNode(bytes8[] _networks, bytes32 _endpoint) public returns(bool) {}
+    function register(bytes8[] _networks, bytes32 _endpoint) public returns(bytes32) {}
+    function isNode(bytes32 _nodeNonce) public returns(bool) {}
+    function isOwner(address _possibleOwner, bytes32 _nodeNonce) public returns(bool) {}
 }
 ```
 
-**EpochRegistry**: Records the list of `Epochs` recorded in the network, each `Epoch` can contain 0-N `Relays`. 
+##EpochRegistry 
+
+Records the list of `Epochs` recorded in the network, each `Epoch` can contain 0-N `Relays`. Contains a `mapping (uint256 => Epoch) public epochs;` of every **Epoch** that passes since the instantiation of the contract, paired with a `uint256[] public epochsIndex;` for ease of traversal. The `uint256 public currentEpoch;` is indicated by the order in which it happened, and the `uint256 public blocksPerEpoch;` determine how much length is between the `uint256 blockStart;` and the `uint256 blockEnd;` of the next **Epoch**. The `function EpochRegistry() {}` serves as a constructor for the contract, where the first **Epoch** is initialized. Any given **Node** can then go ahead and perform any of the following operations:
+
+-`function addRelayToCurrentEpoch(bytes32 _txHash, address _sender, bytes32 _nodeNonce) public {}` which inserts a new **Relay** on the `uint256 public currentEpoch;`.
+-`function verifyRelayInEpoch(bytes32 _nodeNonce, uint256 _epoch, bool _verificationResult) public {}` which adds a verification for the given 
 
 ```
 contract EpochRegistry {
@@ -75,16 +74,13 @@ contract EpochRegistry {
     mapping (uint256 => Epoch) public epochs;
     uint256[] public epochsIndex;
     uint256 public currentEpoch;
-    uint256 public BLOCKS_PER_EPOCH;
+    uint256 public blocksPerEpoch;
 
     // Functions
     function EpochRegistry() {}
-    function registerEpoch(uint256 _blockStart, uint256 _blockEnd) private returns(bool) {}
-    function addRelayToCurrentEpoch(bytes32 _txHash, address _sender, bytes32 _senderSignature, address _relayer, bytes32 _relayerSignature, bytes32 _nodeNonce) public returns(bool) {}
-    function permittedRelaysInCurrentEpoch(address _sender) public returns(uint256) {}
+    function addRelayToCurrentEpoch(bytes32 _txHash, address _sender, bytes32 _nodeNonce) public {}
+    function verifyRelayInEpoch(bytes32 _nodeNonce, uint256 _epoch, bool _verificationResult) public {}
 }
 ```
-
-**Pocket**: POKT Token interface, with native Staking and Minting mechanisms.
 
 
