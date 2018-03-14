@@ -2,7 +2,7 @@ Here we will define the base interfaces and data types used in the Pocket Networ
 
 # Data Types
 
-## Node
+## Relay
 
 It contains all information regarding each transaction relayed by `bytes32 nodeNonce;`. `bytes32 txHash;` Is a hashed representation of the transaction relayed (the transaction format is to be determined, but it should include the token id as part of the header of the transaction), and also serves as a unique nonce for the **Relay**. All verifications in the `mapping (bytes32 => bool) verifications;` are signed by every one of the verifiers **Nodes**, hence the key `bytes32`.
 
@@ -17,21 +17,20 @@ struct Relay {
 
 ## Epoch 
 
-This is a timeframe within the network where multiple `mapping (address => Relay[]) relays;` executed by a `Node` happened, accompanied by a `address[] relaysIndex;` which allows traversal over the `mapping (uint256 => Relay[]) relays;` easily. Each **Epoch** is delimited by it's `uint blockStart;` and `uint blockEnd;` which are the block numbers at which it started and ended.
+This is a timeframe within the network where multiple `mapping (bytes32 => Relay) relays;` executed by a `Node` happened. Each **Epoch** is delimited by it's `uint blockStart;` and `uint blockEnd;` which are the block numbers at which it started and ended. Each **Epoch** is uniquely identified by a `uint256 nonce;`.
 
 ```
 struct Epoch {
     uint256 nonce;
     uint256 blockStart;
     uint256 blockEnd;
-    mapping (bytes32 => mapping(bytes32 => Relay)) relays;
-    bytes32[] relaysIndex;
+    mapping (bytes32 => Relay) relays;
 }
 ```
 
 ## Node 
 
-Entity which performs or verifies every `Relay` operation, and expects a monetary reward from the aforementioned work in POKT. Each **Node** has a `address owner;`, a list of `bytes8[] networks;`, and the `bytes32 endpoint;` information encoded using the [Multiaddr Format](https://multiformats.io/multiaddr/).
+Entity which performs or verifies every `Relay` operation, and expects a monetary reward from the aforementioned work in POKT. Each **Node** has a `address owner;`, a list of `bytes8[] networks;`, and the `bytes32 endpoint;` information encoded using the [Multiaddr Format](https://multiformats.io/multiaddr/). Each **Node** is uniquely identified by a `bytes32 nonce;`.
 
 ```
 struct Node {
@@ -66,7 +65,7 @@ contract NodeRegistry {
 Records the list of `Epochs` recorded in the network, each `Epoch` can contain 0-N `Relays`. Contains a `mapping (uint256 => Epoch) public epochs;` of every **Epoch** that passes since the instantiation of the contract, paired with a `uint256[] public epochsIndex;` for ease of traversal. The `uint256 public currentEpoch;` is indicated by the order in which it happened, and the `uint256 public blocksPerEpoch;` determine how much length is between the `uint256 blockStart;` and the `uint256 blockEnd;` of the next **Epoch**. The `function EpochRegistry() {}` serves as a constructor for the contract, where the first **Epoch** is initialized. Any given **Node** can then go ahead and perform any of the following operations:
 
 * `function addRelayToCurrentEpoch(bytes32 _txHash, address _sender, bytes32 _nodeNonce) public {}` which inserts a new **Relay** on the `uint256 public currentEpoch;`.
-* `function verifyRelayInEpoch(bytes32 _nodeNonce, uint256 _epoch, bool _verificationResult) public {}` which adds a verification for the given 
+* `function verifyRelayInEpoch(uint256 _epoch, bytes32 _relayTx, bool _verificationResult) public {}` which adds a `bool _verificationResult` for the given `bytes32 _relayTx`.
 
 ```
 contract EpochRegistry {
@@ -79,7 +78,7 @@ contract EpochRegistry {
     // Functions
     function EpochRegistry() {}
     function addRelayToCurrentEpoch(bytes32 _txHash, address _sender, bytes32 _nodeNonce) public {}
-    function verifyRelayInEpoch(bytes32 _nodeNonce, uint256 _epoch, bool _verificationResult) public {}
+    function verifyRelayInEpoch(uint256 _epoch, bytes32 _relayTx, bool _verificationResult) public {}
 }
 ```
 
