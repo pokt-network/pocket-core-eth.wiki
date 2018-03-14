@@ -15,7 +15,7 @@ struct Relay {
 }
 ```
 
-##Epoch 
+## Epoch 
 
 This is a timeframe within the network where multiple `mapping (address => Relay[]) relays;` executed by a `Node` happened, accompanied by a `address[] relaysIndex;` which allows traversal over the `mapping (uint256 => Relay[]) relays;` easily. Each **Epoch** is delimited by it's `uint blockStart;` and `uint blockEnd;` which are the block numbers at which it started and ended.
 
@@ -29,7 +29,7 @@ struct Epoch {
 }
 ```
 
-##Node 
+## Node 
 
 Entity which performs or verifies every `Relay` operation, and expects a monetary reward from the aforementioned work in POKT. Each **Node** has a `address owner;`, a list of `bytes8[] networks;`, and the `bytes32 endpoint;` information encoded using the [Multiaddr Format](https://multiformats.io/multiaddr/).
 
@@ -44,7 +44,7 @@ struct Node {
 
 # Interfaces
 
-##NodeRegistry 
+## NodeRegistry 
 
 Records the unique list of `Nodes` in the network. The `NodeRegistry` keeps a public mapping of `mapping (bytes32 => Node) public nodes;` where the key is a unique `bytes32 nonce;` which is a hash of the owner, networks and endpoint values. Also the `NodeRegistry` exposes a `bytes32[] public nodesIndex;` which helps find the `Node` in the mapping easily. In regard to functions, we have the `function registerNode(bytes8[] _networks, bytes32 _endpoint) public returns(bool) {}` which allows to register a new Node, returning a `bytes32` nonce for the **Node**, if it doesn't exist already, in which case it will error out. We can also verify ownership of each node by calling into the `function isOwner(address _possibleOwner, bytes32 _nodeNonce) public returns(bool) {}` which returns a `bool` indicating wheter or not the `address _possibleOwner` is the owner of the `bytes32 _nodeNonce` **Node**.
 
@@ -61,12 +61,12 @@ contract NodeRegistry {
 }
 ```
 
-##EpochRegistry 
+## EpochRegistry 
 
 Records the list of `Epochs` recorded in the network, each `Epoch` can contain 0-N `Relays`. Contains a `mapping (uint256 => Epoch) public epochs;` of every **Epoch** that passes since the instantiation of the contract, paired with a `uint256[] public epochsIndex;` for ease of traversal. The `uint256 public currentEpoch;` is indicated by the order in which it happened, and the `uint256 public blocksPerEpoch;` determine how much length is between the `uint256 blockStart;` and the `uint256 blockEnd;` of the next **Epoch**. The `function EpochRegistry() {}` serves as a constructor for the contract, where the first **Epoch** is initialized. Any given **Node** can then go ahead and perform any of the following operations:
 
--`function addRelayToCurrentEpoch(bytes32 _txHash, address _sender, bytes32 _nodeNonce) public {}` which inserts a new **Relay** on the `uint256 public currentEpoch;`.
--`function verifyRelayInEpoch(bytes32 _nodeNonce, uint256 _epoch, bool _verificationResult) public {}` which adds a verification for the given 
+* `function addRelayToCurrentEpoch(bytes32 _txHash, address _sender, bytes32 _nodeNonce) public {}` which inserts a new **Relay** on the `uint256 public currentEpoch;`.
+* `function verifyRelayInEpoch(bytes32 _nodeNonce, uint256 _epoch, bool _verificationResult) public {}` which adds a verification for the given 
 
 ```
 contract EpochRegistry {
