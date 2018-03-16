@@ -25,6 +25,7 @@ struct Epoch {
     uint256 blockStart;
     uint256 blockEnd;
     mapping (bytes32 => Relay) relays;
+    mapping (bytes32 => bytes32[]) relaysPerNode;
 }
 ```
 
