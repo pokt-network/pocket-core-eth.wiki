@@ -8,6 +8,7 @@ It contains all information regarding each transaction relayed by `bytes32 nodeN
 
 ```
 struct Relay {
+    bytes8 token;
     bytes32 txHash;
     address sender;
     bytes32 nodeNonce;
@@ -55,9 +56,10 @@ contract NodeRegistry {
     bytes32[] public nodesIndex;
     
     // Functions
-    function register(bytes8[] _networks, bytes32 _endpoint) public returns(bytes32) {}
-    function isNode(bytes32 _nodeNonce) public returns(bool) {}
-    function isOwner(address _possibleOwner, bytes32 _nodeNonce) public returns(bool) {}
+    function register(bytes8[] _networks, string _endpoint) public returns(bytes32) {}
+    function isNode(bytes32 _nodeNonce) public view returns(bool) {}
+    function isOwner(address _possibleOwner, bytes32 _nodeNonce) public view returns(bool) {}
+    function getNodeOwner(bytes32 _nodeNonce) public view returns(address) {}
 }
 ```
 
@@ -65,8 +67,8 @@ contract NodeRegistry {
 
 Records the list of `Epochs` recorded in the network, each `Epoch` can contain 0-N `Relays`. Contains a `mapping (uint256 => Epoch) public epochs;` of every **Epoch** that passes since the instantiation of the contract, paired with a `uint256[] public epochsIndex;` for ease of traversal. The `uint256 public currentEpoch;` is indicated by the order in which it happened, and the `uint256 public blocksPerEpoch;` determine how much length is between the `uint256 blockStart;` and the `uint256 blockEnd;` of the next **Epoch**. Any given **Node** can then go ahead and perform any of the following operations:
 
-* `function addRelayToCurrentEpoch(bytes32 _txHash, address _sender, bytes32 _nodeNonce) public {}` which inserts a new **Relay** on the `uint256 public currentEpoch;`.
-* `function verifyRelayInEpoch(uint256 _epoch, bytes32 _relayTx, bytes32 _nodeNonce, bool _verificationResult) public {}` which adds a `bool _verificationResult` for the given `bytes32 _relayTx`.
+* `function addRelayToCurrentEpoch(bytes8 _token, bytes32 _txHash, address _sender, bytes32 _nodeNonce) public returns(bytes32) {}` which inserts a new **Relay** on the `uint256 public currentEpoch;`.
+* `function verifyRelayInEpoch(uint256 _epoch, bytes32 _relayNonce, bytes32 _nodeNonce, bool _verificationResult) public {}` which adds a `bool _verificationResult` for the given `bytes32 _relayTx`.
 
 ```
 contract EpochRegistry {
@@ -77,8 +79,8 @@ contract EpochRegistry {
     uint256 public blocksPerEpoch;
 
     // Functions
-    function addRelayToCurrentEpoch(bytes32 _txHash, address _sender, bytes32 _nodeNonce) public {}
-    function verifyRelayInEpoch(uint256 _epoch, bytes32 _relayTx, bytes32 _nodeNonce, bool _verificationResult) public {}
+    function addRelayToCurrentEpoch(bytes8 _token, bytes32 _txHash, address _sender, bytes32 _nodeNonce) public returns(bytes32) {}
+    function verifyRelayInEpoch(uint256 _epoch, bytes32 _relayNonce, bytes32 _nodeNonce, bool _verificationResult) public {}
 }
 ```
 
