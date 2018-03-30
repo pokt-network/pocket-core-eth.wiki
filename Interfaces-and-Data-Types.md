@@ -47,12 +47,13 @@ struct Node {
 
 ## NodeRegistry 
 
-Records the unique list of `Nodes` in the network. The `NodeRegistry` keeps a public mapping of `mapping (bytes32 => Node) public nodes;` where the key is a unique `bytes32 nonce;` which is a hash of the owner, networks and endpoint values. Also the `NodeRegistry` exposes a `bytes32[] public nodesIndex;` which helps find the `Node` in the mapping easily. In regard to functions, we have the `function register(bytes8[] _networks, bytes32 _endpoint) public returns(bytes32) {}` which allows to register a new Node, returning a `bytes32` nonce for the **Node**, if it doesn't exist already, in which case it will error out. We can also verify ownership of each node by calling into the `function isOwner(address _possibleOwner, bytes32 _nodeNonce) public returns(bool) {}` which returns a `bool` indicating wheter or not the `address _possibleOwner` is the owner of the `bytes32 _nodeNonce` **Node**. And finally we have `function isNode(bytes32 _nodeNonce) public returns(bool) {}` to verify existence of a given **Node** nonce.
+Records the unique list of `Nodes` in the network. The `NodeRegistry` keeps a public mapping of `mapping (bytes32 => Node) public nodes;` where the key is a unique `bytes32 nonce;` which is a hash of the owner, networks and endpoint values. Also the `NodeRegistry` exposes a `bytes32[] public nodesIndex;` which helps find the `Node` in the mapping easily. To access a list of **Node** per owner, we have the `mapping (address => bytes32[]) public nodesPerAccount;`. In regard to functions, we have the `function register(bytes8[] _networks, bytes32 _endpoint) public returns(bytes32) {}` which allows to register a new Node, returning a `bytes32` nonce for the **Node**, if it doesn't exist already, in which case it will error out. We can also verify ownership of each node by calling into the `function isOwner(address _possibleOwner, bytes32 _nodeNonce) public returns(bool) {}` which returns a `bool` indicating wheter or not the `address _possibleOwner` is the owner of the `bytes32 _nodeNonce` **Node**. And finally we have `function isNode(bytes32 _nodeNonce) public returns(bool) {}` to verify existence of a given **Node** nonce. The `function getOwnerNodes(address _owner, uint256 _page) public view returns (bytes32[]) {}` returns a paginated list of 10 **Node** nonces, which can be used with the `function getNode(bytes32 _nodeNonce) public view returns (bytes32, address, bytes8[], string) {}` to get the information of each individual **Node**.
 
 ```
 contract NodeRegistry {
     // State
-    mapping (bytes32 => Node) public nodes;
+    mapping (bytes32 => Models.Node) public nodes;
+    mapping (address => bytes32[]) public nodesPerAccount;
     bytes32[] public nodesIndex;
     
     // Functions
@@ -60,6 +61,8 @@ contract NodeRegistry {
     function isNode(bytes32 _nodeNonce) public view returns(bool) {}
     function isOwner(address _possibleOwner, bytes32 _nodeNonce) public view returns(bool) {}
     function getNodeOwner(bytes32 _nodeNonce) public view returns(address) {}
+    function getOwnerNodes(address _owner, uint256 _page) public view returns (bytes32[]) {}
+    function getNode(bytes32 _nodeNonce) public view returns (bytes32, address, bytes8[], string) {}
 }
 ```
 
