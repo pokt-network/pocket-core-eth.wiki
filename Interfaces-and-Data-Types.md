@@ -63,6 +63,7 @@ contract NodeRegistry {
     function getNodeOwner(bytes32 _nodeNonce) public view returns(address) {}
     function getOwnerNodes(address _owner, uint256 _page) public view returns (bytes32[]) {}
     function getNode(bytes32 _nodeNonce) public view returns (bytes32, address, bytes8[], string) {}
+    function getNodesIndexLength() public view returns (uint256) {}
 }
 ```
 
